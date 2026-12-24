@@ -1,0 +1,321 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{tikz,pgfplots}
+\usepackage[colorlinks=true,
+            citecolor=blue,
+            linkcolor=blue,
+            urlcolor=blue]{hyperref}
+\usetikzlibrary{positioning}
+
+\title{FNO}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\vspace{-1 cm}
+\begin{center}
+\begin{tabular*}{\textwidth}
+{@{\extracolsep{\fill}}ccc}
+\textbf{Mohit Jain}\textsuperscript{\hyperlink{corresponding}{$*$}} &
+\textbf{Prakhar Singhal} \textsuperscript{\hyperlink{corresponding}{$*$}}&
+\textbf{Ishu} \textsuperscript{\hyperlink{corresponding}{$*$}}\\[3pt]
+
+
+ee1251245@iitd.ac.in& ee1251674@iitd.ac.in & ee1251253@iitd.ac.in
+\end{tabular*}
+\end{center}
+\section{Introduction}
+Finding the solution to partial differential equations has always been the prime focus of mathematicians and engineers alike. The solution to partial differential equations are not always straightforward. This leads to methods to find approximate solutions. This includes approximation techniques to solve such equations. Many works of literature are present in this respect and we don't dive into it.\\
+In recent years with the advent of machine learning, another method to solving(finding approximate solutions) is being worked on which uses learnable parameters which trains on available solutions to predict approximate solutions. This method has been discussed in Li et al\textsuperscript{\cite{li2021fourier}} , which forms the basis of this paper too.\\
+\footnotetext{* All authors belong to Department of Electrical Engineering , Indian Institute of Technology,Delhi.}
+We follow the following structure here. In \autoref{sec:model} we explain the model used in 
+\cite{li2021fourier} and in this paper.  This includes the method of learning using gradient descent and backpropagation. In \autoref{sec:training example}, we use this to program a model which tries to find the solution to burger's equation. In \{\} we postulate a frequency dependent learning rate which uses and tries to draw a correlation  between learning rate and frequency.\\
+
+
+
+\section{The Model}
+\label{sec:model}
+The model used to predict the solution of a partial differential equation is schematically described as below.\\
+
+% \begin{tikzpicture}
+%     \draw[thick,dotted] (-1.1,-5.3)rectangle (12.5,1.2);
+%     \draw (-2,0) circle (0.75) node{input A} ;
+%     \draw[->] (-1.25,0)--(1.5,0);
+%     \draw (2.25,0) circle(0.75) node {$P$};
+%     \draw[->] (3,0)-- (3.75,0);
+%     \draw node at (3.4,0.25 ){$\mathcal{F}$};
+%     \draw (4.5,0) circle (0.75) node {$R_0$};
+%     \draw[->] (5.25,0)-- (6,0) ;
+%     \draw node at (5.65,0.25) {$\mathcal{F}^{-1}$};
+%     \draw[->] (3.25,0)--(3.25,-2)--(3.75,-2);
+%     \draw[->] (5.25,-2)--(6.75,-2)--(6.75,-0.75);
+%     \draw (4.5,-2)circle (0.75) node {$W_0$};
+%     \draw (6.75,0) circle (0.75) node {$+$};
+%     \draw[->] (7.5,0)--(8.25,0);
+%     \draw (9,0)circle(0.75) node {Relu};
+%     \draw[->] (9.75,0)--(10.5,0);
+%     \draw[thick,dotted] (3.1,1) rectangle (10.1,-2.8);
+%     \draw node at (6.6,-2.95) {First Fourier Layer};
+%     \draw (11.25,0) circle(0.75) node {$V_0$};
+%     \draw[->] (11.25,-0.75)--(11.25,-3.1)--(0,-3.1)--(0,-3.25);
+%     \draw (0,-4) circle (0.75) node {$2^{nd}$};
+%     \draw[->] (0.75,-4)--(1.5,-4);
+%     \draw (2.25,-4) circle(0.75) node {$3^{rd}$};
+%     \draw[->,thick,dotted] (3,-4)--(8.25,-4);
+%     \draw (9,-4) circle(0.75) node {$L^{th}$};
+%     % \draw [dotted,thick](-0.8,-4.6)--(-0.8,-4.8)--(9.8,-4.8)--(9.8,-4.6);
+%     \draw[thick, decorate,
+%       decoration={brace, amplitude=6pt, mirror}]
+%       (-0.8,-4.8) -- (9.8,-4.8);
+%     \draw node at (4.8,-5.2) {Fourier Layers};
+%     \draw[->] (9.75,-4)--(10.5,-4);
+%     \draw (11.25,-4) circle(0.75) node {$Q$};
+%     % \draw[->] (9,-4.75)--(9,-5.5)--(0,-5.5)--(0,-7)--(1.5,-7);
+%     % \draw (2.25,-7)circle(0.75) node {$Q$};
+%     \draw (11.25,-6.25) circle (0.75) node {output U};
+%     \draw[->] (11.25,-4.75)--(11.25,-5.5);
+    
+% \end{tikzpicture}
+% \begin{center}
+%     THE MODEL
+% \end{center}
+\begin{center}
+\begin{tikzpicture}
+    \draw[dotted,thick] (1,-1) rectangle (11,1);
+    \draw (0,0) circle (0.75) node  {input $A$};
+    \draw[->](0.75,0)--(1.5,0);
+    \draw (1.5,-0.5) rectangle (2.5,0.5) ;
+    \draw node at (2,0)  {$P$};
+    \draw[->] (2.5,0)--(3,0);
+    \draw (3,-0.5) rectangle (4,0.5);
+    \draw node at (3.5,0) {$F_1$};
+    \draw[->] (4,0)--(4.5,0);
+    \draw (4.5,-0.5) rectangle (5.5,0.5);
+    \draw node at (5,0) {$F_2$};
+    \draw[thick, decorate,
+      decoration={brace,amplitude=20pt}]
+      (2,-1.2) -- (8,-1.2);
+    \draw[-> ,dotted,thick] (5.5,0)--(8,0);
+    \draw (8,-0.5) rectangle (9,0.5) ;
+    \draw node at (8.5,0) {$F_L$};
+    \draw[->] (9,0)--(9.75,0);
+    \draw (9.75,-0.5) rectangle (10.75,0.5) ;
+    \draw node at (10.25,0) {$Q$};
+    \draw[->] (10.75,0)--(11.5,0);
+    \draw  (12.25,0) circle (0.75) node {output $U$};
+\end{tikzpicture}
+\end{center}
+\begin{center}
+    \begin{tikzpicture}
+        \draw[dotted,thick] (0.5,-2.5) rectangle (7,1);
+        \draw[->] (0,0)--(2,0);
+        \draw node at (1,0.2) {$\mathcal{F}$};
+        \draw (2,-0.5) rectangle (3,0.5);
+        \draw node at (2.5,0) {$R$};
+        \draw[->](3,0)--(4,0);
+        \draw node at (3.5,0.2) {$\mathcal{F}^{-1}$};
+        \draw (4.5,0) circle (0.5) node {$+$};
+        \draw (5.5,-0.5) rectangle (6.5,0.5);
+        \draw node at (6,0) {Relu};
+        \draw[->](5,0)--(5.5,0);
+        \draw[->] (6.5,0)--(7.5,0);
+        \draw[->] (0.2,0)--(0.2,-1.5)--(2,-1.5);
+        \draw [->](3,-1.5)--(4.5,-1.5)--(4.5,-0.5);
+        \draw (2,-2) rectangle (3,-1);
+        \draw node at (2.5,-1.5) {$W$};
+        
+    \end{tikzpicture}
+\end{center}
+
+We define some variables as below:\\
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|c|c|}
+        \hline
+        Variable & Meaning\\
+        \hline
+        initial number of channels & $c_0$\\
+        number of channels after lifting & $c$\\
+        number of data points & $n$\\
+        frequency cutoff & $k_{max}$\\
+        number of fourier layers & L\\
+        \hline
+    \end{tabular}
+    \caption{meaning of variabes taken}
+    \label{tab:students}
+\end{table}
+Also all the matrices will be used in capital letters.\\
+
+\subsection{Forward Pass}
+The input A to the system consists of $c_0$ channels and $n$ data points. Generally $c_0$ is a small natural number. This means the number of parameters to work with would be small. this restricts the prediction capibilities of the model. Hence, The first step before using the model is to lift the data,i.e. increase the number of channels. We use Projection operator as defined below for this.\\
+
+$$P^{c\times c_0}:A^{c_0\times n}\to B^{c\times n}$$
+% $$PA^{c\times n}=B^{j\times n}$$
+We now consider a fourier layer as follows.We take the fourier transform of the lifted data as V.\\
+$$\mathcal{F}\{B^{c\times n}\}=V_0^{c\times n}$$
+The number of frequency modes in the transformed signal would be n, which could be very large for consideration. Therefore, for our purposes we take only first $k_{max}$ frequency modes.All the values of frequencies greater than $k_{max}$ are considered 0.\\
+$$(V_i)_{jl} = 0, \quad \forall\, l > k_{\max}$$
+The cutoff is arbitrary and needs some thought. We will come to this question in section {}. Coming back to the transformed signal, to solve differential equations we define the operator,R:\\
+$$R:V_{i}^{c\times n}=V_{o}^{c\times n}$$
+Taking the inverse fourier transform of this signal, we get:\\
+$$V_{r}^{c\times n}=\mathcal{F}^{-1}\{V_{o}^{c\times n}\}$$
+The output of a PDE  depends not only upon one point value but also on its relation with other points. Till now we have not considered the relation of points with each other. This leads to:\\
+$$W^{c\times c}:B^{c\times n}\to C^{c\times n}$$
+% $$WB^{j\times n}=C^{j\times n}$$
+the output would be the sum of both outputs as :\\
+\begin{equation}
+    Z_{output}=C+V_{r}
+\end{equation}
+% $$V_{output}=C+V_{r}$$
+This completes the output of one fourier layer. $V_{output}$ is now considered as the input to next fourier layer. In practice the matrices R and W are better stored as tensors on three indexes, first of which specifies the fourier layer.
+All the operations on the signal are linear. This leaves the possiblity of a non linear output open. We consider activation function to consider non linear outputs.\\
+\begin{equation}
+    (V_{out})_{lm}=max((Z_{output})_{lm},0)
+\end{equation}
+% $$(T_{out})_{lm}=max((V_{output})_{lm},0)$$
+The last step involves the removal of the lifted channels we have used.\\
+$$Q^{c_0\times c}:V_{out}^{c\times n}\to U^{c_0\times n} $$
+% $$QT_{out}^{j\times n}=U^{c\times n}$$
+This completes the forward pass for our model.\\
+\subsection{Backpropagation}
+Backpropagation is the method used to train the model by learning the parameters used to compute the result. It calculates the error(loss) in the predicted output from the true result. Using gradient this result is used to find the changes in other parameters by backpropagating the loss.\\
+\\
+Before deriving the gradient, we want to emphasize a trick we will repeatedly use throughout this section. It is the chain rule,\\
+$$\frac{\partial L}{\partial X_{ij}}=\sum_{lm}\frac{\partial L}{\partial Y_{lm}}\frac{\partial Y_{lm}}{\partial X_{ij}}$$
+where $X,Y$ are matrices. This simplifies the task to find derivation of unknown quantities from known ones.\\
+Also a take on notation, in writing equations we will be using $\mathbf{1_i}$ which is equivalent to,\\
+$$\mathbf{1_i}=(1,1,1,\ldots,1)^T$$
+This is best used when contracted with another vector as follows, \\
+$$b=
+\begin{bmatrix}
+    b_1\\b_2\\b_3
+\end{bmatrix}
+,\mathbf{1}=
+\begin{bmatrix}
+    1&1&1
+\end{bmatrix}^T$$
+$$b\mathbf{1}^{T}=
+\begin{bmatrix}
+    b_1 &b_1&b_1\\b_2&b_2&b_2\\b_3&b_3&b_3
+\end{bmatrix}$$
+\textbf{Calculating the Loss function}\\
+We define the Loss function and its gradient over the predicted output as\\
+\begin{equation}
+    L:=\frac{||U_{pred}-U_{true}||}{||U_{true}||}
+\end{equation}
+\begin{equation}
+    d=\frac{\partial L}{\partial U_{pred}}=\frac{U_{pred}-U_{true}}{||U_{pred}-U_{true}||*||U_{true}||}
+\end{equation}
+% $$ L=\frac{||U_{pred}-U_{true}||}{||U_{true}||}$$
+% $$d=\frac{dL}{dU_{pred}}=\frac{U_{pred}-U_{true}}{||U_{pred}-U_{true}||*||U_{true||}}$$
+The computation of d will be of use to calcutate the changes in other Operator matrices.\\
+\textbf{The gradients for Q layer}\\
+From Forward pass, we have the following equation,\\
+\begin{align}
+    U&=Q_wV_L+Q_b\mathbf{1}^T\\
+    U_{ji}&=\sum_k (Q_{w})_{jk}(V_{L})_{ki} + (Q_b)_{j}
+\end{align}
+% $$U_{ji}=\sum_k (Q_{w})_{jk}(V_{L})_{ki} + (Q_b)_{j}\mathbf{1}^{T}$$
+where $V_L$ is the output of the last fourier layer,$Q_w$,$Q_b$ are the weight and bias matrices for the $Q$ layer respectively. Using the chain rule on L to find derivative with respect to $(Q_w)_j$ we find,\\
+\begin{equation}
+    \frac{\partial L}{\partial (Q_w)_{ij}}=\sum_{l,m}\frac{\partial L}{\partial U_{lm}}\frac{\partial U_{lm}}{\partial (Q_{w})_{ij}}=\sum_{l,m} d_{lm}\delta_{li}(V_{L-1})_{jm}=\sum_{m} d_{im} (V_L)_{jm}
+    \label{eq:Qlayer}
+\end{equation}
+% $$\frac{dL}{d(Q_w)_{ij}}=\sum_{l,m}\frac{dL}{dU_{lm}}\frac{dU_{lm}}{d(Q_{w})_{ij}}=\sum_{l,m} d_{lm}\delta_{li}(V_{L-1})_{jm}=\sum_{m} d_{im} (V_L)_{jm}$$
+\begin{equation}
+    \frac{\partial L}{\partial (Q_w)}=(V_L)^{T}d
+\end{equation}
+% $$dQ_w=(V_L)^{T}d$$
+Similar computaion for $Q_b$ leads to the following expression,\\
+\begin{equation}
+    \frac{\partial L}{\partial (Q_b)_k}=\sum_i d_{ik}
+\end{equation}
+% $$\frac{dL}{d(Q_b)_k}=\sum_i d_{ik}$$
+\textbf{Calculating gradient for Local layer W}\\
+Before the gradient for local layer W, we have to get rid of the activation function. 
+\begin{equation}
+    (d_v)_{ij}=\frac{\partial L}{\partial (V_L)_{ij}}=\sum_{l,m} \frac{\partial L}{\partial U_{lm}}\frac{\partial U_{lm}}{\partial (V_{L})_{ij}}=\sum_l d_{lj}Q_{li}
+\end{equation}
+% $$(d_v)_{ij}=\frac{dL}{d(V_L)_{ij}}=\sum_{l,m} \frac{dL}{dU_{lm}}\frac{dU_{lm}}{d(V_{L})_{ij}}=\sum_l d_{lj}Q_{li}$$
+Let $Z_{L}$ be the output of the fourier layer before activation block. Finding the gradient with respect to $Z_L$,\\
+\begin{equation}
+    d_z=\frac{\partial L}{\partial Z_L}=d_v*(Z_L>0)
+\end{equation}
+% $$d_z=\frac{dL}{dZ_L}=d_v*(Z_L>0)$$
+The $m^{th}$fourier layer takes input from the $(m-1)^{th}$ fourier layer output. Using this relation and the analysis as before,\\
+\begin{align}
+    (Z_L)_{ij}&=\sum_k (W_w)_{ik} (V_{L-1})_{kj}+(W_b)_j+....\\
+    (V_L)_{ij}&=max(0,(Z_L)_{ij})
+\end{align}
+where .... refers to terms from fourier transform layer. For now we will ignore these since they won't play a role in the analysis (when we use partial derivative with respect to $W_w$ or $W_b$ they will turn 0 no matter their form).This turns the analysis similar to \eqref{eq:Qlayer}. using the same rules as before, \\
+\begin{align}
+    \frac{\partial L}{(\partial W_w)_{L}}&=V_{L-1}^T d_z\\  
+    \frac{\partial L}{\partial (W_b)_{L}}&=\sum_i (d_z)_i
+\end{align}
+% $$\frac{dL}{(dW_w)_{L}}=V_{L-1}^T d_z$$
+% $$\frac{dL}{d(W_b)_{L}}=\sum_i (d_z)_i$$
+These calculations are done for the last $W$ layer. Same can be done for previous layers recursively.For the previous fourier layer the value of $d_v$ changes as follows,\\
+$$(d_v)_{local}\to d_z (W_w)_{L}^{T}$$
+\textbf{Calculation of spectral layer derivatives}\\
+This leads to calculation of gradients in fourier layer recursively using the following relation,\\
+\begin{equation}
+    \frac{\partial L}{\partial (R_{L-1})_{kij}}=\sum_{l,m} \frac{\partial L}{\partial (Z_L)_{lm}}\frac{\partial (Z_L)_{lm}}{\partial (R_{L-1})_{kij}}=\sum_{l,m} (d_z)_{lm}\frac{\partial (Z_{L})_{lm}}{\partial (R_{L-1})_{kij}}
+\end{equation}
+
+% after this
+$Z_L$ is the output before the activation layer. Using the equation for activation layer as,\\
+$$Z_L=\mathcal{F}^{-1}\{R_{L-1}\mathcal{F}\{V_{L-1}\}\}+.....$$
+(The above expression only includes the term dependent on R).Since the signal is real we can make use of conjugate properties to use real part of the transform. Hence for our discussion $Z_L$ is equivalent to,\\
+\begin{equation}
+    (Z_L)_{tt'}= \frac{1}{n}\sum_{k'}c_{k'}\mathrm{Re}(\sum_q(R_{L-1})_{k'qt'}x_{k'qt})
+\end{equation}
+% $$(Z_L)_{tt'}= \frac{1}{n}\sum_{k'}c_{k'}\mathrm{Re}(\sum_q(R_{L-1})_{k'qt'}x_{k'qt})$$
+where $x_{k'qt}=e^{\frac{2\pi iqt}{n}}\mathcal{F}\{(V_{L-1})_{k'q}\}$\\
+
+Before derivating the expression with respect to $(R_{L-1})_{kij}$ the use the following trick to simplify the expression.Since R is a complex variable, $R=r+\iota s$ and $\partial /\partial R=\partial /\partial r+\iota \partial /\partial s$. Using this,\\
+\begin{equation}
+    \frac{\partial (\mathrm{Re}(Rx))}{\partial R}=\frac{\partial (r\mathrm{Re}(x)-s\mathrm{Im}{(x))}}{\partial R}=\overline{x}
+\end{equation}
+
+(in the above derivation we have suppressed the notation to make the result more clear)\\
+Subsituting the result back in the expression , the summation gives non trivial result only when $k'=k$,$q=i$ and $t'=j$. Subsituting with above equation we find,\\
+\begin{equation}
+    \frac{\partial L}{\partial (R_{L-1})_{kij}}=\frac{c_k}{n}\mathcal{F}\{d_z\}_{ik}\overline{\mathcal{F}\{(V_{L-1})_{kj}\}}
+\end{equation}
+The value of $d_z$ changes for the previous fourier layer. It can be calculated by using the same trick with imaginary derivatives,\\
+\begin{align}
+    Z_L&=\mathcal{F}\{R\mathcal{F}^{-1}\{V_{L-1}\}\}+W_wV_{L-1}+W_b\mathbf{1}^T\\
+    d_z\frac{\partial L}{\partial V_{L-1}}&=\frac{\partial (d_z\mathcal{F}\{R\mathcal{F}^{-1}\{V_{L-1}\}\})}{\partial V_{L-1}}+d_z(W_w)^{T}\\
+    (d_v)_{total}&=\mathrm{Re}(\mathcal{F}^{-1} n\{\overline{R}\mathcal{F}\{d_z\}\})+d_z(W_w)^{T}
+\end{align}
+% $$\frac{dL}{d(R_{L-1})_{kij}}=\frac{c_k}{n}\mathcal{F}\{(d_z)_{ki}\}\overline{\mathcal{F}\{(V_{L-1})_{kj}\}}$$
+\textbf{Calculation of gradient for lifting layer}\\
+We following similar analysis as deriving \eqref{eq:Qlayer}\\
+\begin{equation}
+    (V_0)_{lm}=\sum_k (P_w)_{lk}A_{km} +(P_b)_{m}
+\end{equation}
+Using derivative rule, we find that,\\
+\begin{align}
+    \frac{\partial L}{\partial (P_w)_{ij}}&=\sum_m (d_v)_{im}A_{jm}\\
+    &=A^{T}d_v
+\end{align}
+where $d_v=\frac{\partial L}{\partial V_0}$. Similarly we can compute the gradient of bias term as,\\
+\begin{equation}
+    \frac{\partial L}{\partial (P_b)_j}=\sum_i (d_v)_{ij}
+\end{equation}
+This completes the derivation for all the parameters for backpropagation.\\
+
+\section{Training example}
+\label{sec:training example}
+In this section, we will use the methods developed in \autoref{sec:model} to train a model to find solution to burgers equation,\\
+\begin{equation}
+    \frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} = \nu\frac{\partial^2 u}{\partial x^2}
+\end{equation}
+ where $u(x,t)$ is the velocity field while $\nu$ is kinematic viscosity. The code for the model training is primarily written in python using numpy and math external libraries. This can be accessed using \{add link\}. 
+% \tikz \draw[->] (0,0)--(2,1)--(3,2);
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}
